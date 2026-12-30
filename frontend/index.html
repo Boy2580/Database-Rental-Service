@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Rental Service</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f6f8;color:#17202a}
+header{background:#182b49;color:white;padding:22px}
+main{max-width:1000px;margin:30px auto;padding:0 20px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 10px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+button{border:0;padding:10px 15px;border-radius:8px;background:#2563eb;color:white;cursor:pointer}
+input,select{padding:10px;width:100%;box-sizing:border-box;margin:7px 0 15px}
+pre{background:#111827;color:#e5e7eb;padding:15px;border-radius:8px;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+<h1>Database Rental Service</h1>
+<p>ทดลองยืม Database สำหรับการพัฒนาและทดสอบระบบ</p>
+</header>
+<main>
+<section class="card">
+<h2>เลือก Database</h2>
+<div class="grid">
+<div><h3>PostgreSQL</h3><p>Relational Database</p>
+<button onclick="requestDB('postgresql')">ยืม PostgreSQL</button></div>
+<div><h3>MySQL</h3><p>Relational Database</p>
+<button onclick="requestDB('mysql')">ยืม MySQL</button></div>
+</div>
+</section>
+
+<section class="card">
+<h2>สถานะคำขอ</h2>
+<div id="requests">ยังไม่มีคำขอ</div>
+</section>
+
+<section class="card">
+<h2>Admin Demo</h2>
+<p>กด Approve เพื่อจำลองการอนุมัติ</p>
+<div id="admin"></div>
+</section>
+</main>
+
+<script>
+const API="http://localhost:5000";
+
+async function requestDB(type){
+ await fetch(API+"/api/requests",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({username:"student",db_type:type})
+ });
+ await refresh();
+ alert("ส่งคำขอยืม Database แล้ว");
+}
+
+async function approve(id){
+ await fetch(API+"/api/requests/"+id+"/approve",{method:"POST"});
+ await refresh();
+}
+
+async function refresh(){
+ const r=await fetch(API+"/api/requests");
+ const data=await r.json();
+
+ document.getElementById("requests").innerHTML=data.length?data.map(x=>`
+ <div class="card">
+ <b>${x.db_type}</b> — ${x.status}<br>
+ Request ID: ${x.id}<br>
+ User: ${x.username}
+ ${x.connection_string?`<pre>${x.connection_string}</pre>`:""}
+ </div>`).join(""):"ยังไม่มีคำขอ";
+
+ document.getElementById("admin").innerHTML=data.length?data.map(x=>`
+ <div style="margin-bottom:10px">
+ ${x.id} — ${x.db_type} — ${x.status}
+ ${x.status==="PENDING"?`<button onclick="approve('${x.id}')">Approve</button>`:""}
+ </div>`).join(""):"ยังไม่มีคำขอ";
+}
+refresh();
+</script>
+</body>
+</html>
